@@ -7,6 +7,8 @@ const FOCUSABLE =
 
 // Stack so Esc / Tab only affect the top-most modal.
 const stack = [];
+// Body overflow from before the first open modal; restored when the last one closes.
+let savedOverflow = '';
 
 /**
  * Accessible modal: role=dialog, focus trap, Esc to close, restores focus.
@@ -34,10 +36,10 @@ export default function Modal({
   useEffect(() => {
     if (!open) return undefined;
     const token = {};
+    const body = document.body;
+    if (stack.length === 0) savedOverflow = body.style.overflow;
     stack.push(token);
     const previous = document.activeElement;
-    const body = document.body;
-    const prevOverflow = body.style.overflow;
     body.style.overflow = 'hidden';
 
     const focusFirst = () => {
@@ -74,7 +76,7 @@ export default function Modal({
       document.removeEventListener('keydown', onKey);
       const idx = stack.indexOf(token);
       if (idx >= 0) stack.splice(idx, 1);
-      if (stack.length === 0) body.style.overflow = prevOverflow;
+      if (stack.length === 0) body.style.overflow = savedOverflow === 'hidden' ? '' : savedOverflow;
       if (previous && typeof previous.focus === 'function' && document.contains(previous)) previous.focus();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
