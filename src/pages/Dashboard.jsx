@@ -22,7 +22,7 @@ function SectionTitle({ icon: Icon, children, aside }) {
   );
 }
 
-export default function Dashboard({ items, due, counts, statsByCategory, onStatus, onOpenCategory, onAddCategory, onOpenItem, onLoadSample, sampleCount = 0, onRemoveSample }) {
+export default function Dashboard({ items, due, counts, statsByCategory, onStatus, onOpenCategory, onAddCategory, onOpenItem, sampleCount = 0, onRemoveSample }) {
   const upcoming = useMemo(() => {
     const list = items.filter((i) => i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 90).sort(sortByDaysLeft);
     const groups = [];
@@ -42,11 +42,6 @@ export default function Dashboard({ items, due, counts, statsByCategory, onStatu
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{format(new Date(), 'EEEE, dd MMM yyyy')}</p>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">Your renewal dashboard</h1>
         </div>
-        {items.length === 0 && (
-          <Button variant="secondary" onClick={onLoadSample}>
-            <Database className="h-4 w-4" aria-hidden="true" /> Load sample data
-          </Button>
-        )}
       </div>
 
       {sampleCount > 0 && (

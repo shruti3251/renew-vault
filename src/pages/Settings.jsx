@@ -27,7 +27,7 @@ function Section({ icon: Icon, title, description, children, tone = 'indigo' }) 
   );
 }
 
-export default function Settings({ settings, setSettings, itemCount, cloud = false, auth = null, onExport, onImportFile, onCSV, onLoadSample, sampleCount = 0, onRemoveSample, toast }) {
+export default function Settings({ settings, setSettings, itemCount, cloud = false, auth = null, onExport, onImportFile, onCSV, sampleCount = 0, onRemoveSample, toast }) {
   const fileRef = useRef(null);
   const supported = notificationsSupported();
   const [permission, setPermission] = useState(supported ? Notification.permission : 'unsupported');
@@ -149,9 +149,6 @@ export default function Settings({ settings, setSettings, itemCount, cloud = fal
           />
           <Button variant="secondary" onClick={onCSV} disabled={!itemCount}>
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> Export to CSV
-          </Button>
-          <Button variant="secondary" onClick={onLoadSample}>
-            <Database className="h-4 w-4" aria-hidden="true" /> Load sample data
           </Button>
           {sampleCount > 0 && (
             <Button variant="dangerSoft" onClick={onRemoveSample}>

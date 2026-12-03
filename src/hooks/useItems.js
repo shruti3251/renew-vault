@@ -14,7 +14,7 @@ import { computeReminderDate, getExpiry } from '../utils/reminders';
 import { addDaysStr, todayStr } from '../utils/dates';
 import { normalizeUpper } from '../utils/mask';
 import { uuid } from '../utils/download';
-import { buildSampleItems, isSampleItem } from '../utils/sampleData';
+import { isSampleItem } from '../utils/sampleData';
 
 /** Trim strings, apply uppercase rules, drop empty optional values. */
 export function cleanValues(categoryId, values) {
@@ -353,12 +353,6 @@ export function useItems(toast) {
 
   const replaceState = useCallback((next) => setState(next), []);
 
-  const loadSample = useCallback(() => {
-    const samples = buildSampleItems();
-    setState((s) => ({ ...s, items: [...s.items, ...samples], settings: { ...s.settings, popupDismissedOn: null } }));
-    return samples.length;
-  }, []);
-
   /** Delete only sample items; the user's own items are kept. Returns how many were removed. */
   const removeSampleItems = useCallback(() => {
     const n = state.items.filter(isSampleItem).length;
@@ -395,6 +389,5 @@ export function useItems(toast) {
     markNotified,
     setSettings,
     replaceState,
-    loadSample,
   };
 }

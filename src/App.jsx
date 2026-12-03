@@ -206,11 +206,6 @@ export default function App({ auth = null }) {
       },
     });
 
-  const loadSample = () => {
-    const n = store.loadSample();
-    toast.success(`Added ${n} sample items with dates relative to today.`);
-    setPopupCheck((x) => x + 1);
-  };
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const closeBell = useCallback(() => setBellOpen(false), []);
@@ -248,7 +243,6 @@ export default function App({ auth = null }) {
           downloadCSV(enriched);
           toast.success('CSV downloaded.');
         }}
-        onLoadSample={loadSample}
         sampleCount={sampleCount}
         onRemoveSample={removeSample}
         toast={toast}
@@ -265,7 +259,6 @@ export default function App({ auth = null }) {
         onOpenCategory={(id) => navigate({ page: 'category', categoryId: id, filter: 'all' })}
         onAddCategory={(id) => setForm({ categoryId: id })}
         onOpenItem={openItem}
-        onLoadSample={loadSample}
         sampleCount={sampleCount}
         onRemoveSample={removeSample}
       />
