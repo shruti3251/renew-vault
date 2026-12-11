@@ -28,6 +28,7 @@ To try it quickly, open **Settings → Load sample data**. It adds 1–2 items p
 | Driving License, Insurance, Vehicle RC, Medical Insurance, Health Safety Scheme | 1 month before expiry |
 | PUC, Fixed Deposit | 5 days before expiry |
 | Passport, Visa, Lift | 3 months before expiry |
+| Utility Bills | on the Reminder Date you pick; **Renew** moves the Due Date and Reminder Date forward by the bill's Period (Monthly, Bimonthly, Quarterly, Half Yearly, Yearly) |
 | Others | on the Reminder Date you pick |
 
 * `reminderDate = expiryDate − offset`, calculated with `subMonths` / `subDays`. Month-ends are clamped, so 31 Mar − 1 month = 28/29 Feb.
@@ -70,7 +71,7 @@ Everything is generated from the config: the sidebar, dashboard cards, the add p
 },
 ```
 
-Field options: `type` (`text` | `date` | `textarea`), `required`, `isExpiry` (exactly one per category), `isReminder` (for custom reminders), `sensitive` (masked on cards with an eye toggle), `uppercase` (auto-uppercase and collapse spaces), `vehicle` (vehicle-number autocomplete), `duplicateKey` (duplicate warning), `renewable` (offered as an optional new value in the Renew dialog) and `placeholder`.
+Field options: `type` (`text` | `date` | `textarea` | `select`), `options` and `allowOther` (for `select`: the dropdown choices, plus an "Others" choice that lets you type a name), `required`, `isExpiry` (exactly one per category), `isReminder` (for custom reminders), `sensitive` (masked on cards with an eye toggle), `uppercase` (auto-uppercase and collapse spaces), `vehicle` (vehicle-number autocomplete), `duplicateKey` (duplicate warning), `renewable` (offered as an optional new value in the Renew dialog) and `placeholder`.
 
 **Icons:** the 11 built-in icons are already registered. To use a new lucide icon, also add its name to the import list in `src/components/Icon.jsx`. Explicit imports keep the bundle small. This is the one exception to "only edit the config".
 

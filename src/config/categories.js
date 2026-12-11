@@ -16,16 +16,20 @@
  *  reminder      { type: 'months' | 'days', value: n }  -> n months/days before expiry
  *                { type: 'custom', field: '<dateFieldKey>' } -> user picks the reminder date
  *  fields        rendered in this order. Field options:
- *                  key, label, type ('text' | 'date' | 'textarea'), required,
+ *                  key, label, type ('text' | 'date' | 'textarea' | 'select'), required,
  *                  sensitive (masked on cards), isExpiry (the expiry date field),
  *                  uppercase (auto-uppercase + collapse spaces),
  *                  vehicle (enables vehicle-number autocomplete),
  *                  duplicateKey (used for duplicate detection),
  *                  renewable (offered as an optional "new value" in the Renew flow),
- *                  placeholder
+ *                  placeholder,
+ *                  options (for type 'select': the dropdown choices),
+ *                  allowOther (for type 'select': adds "Others", which lets the user type a name)
+ *  recurrence    optional { field: '<selectFieldKey>', months: { '<option>': n } }
+ *                -> Renew pre-fills the next dates n months later (instead of 1 year)
  */
 
-export const GROUPS = ['Vehicle', 'Travel', 'Health', 'Finance', 'Property', 'Others'];
+export const GROUPS = ['Vehicle', 'Travel', 'Health', 'Finance', 'Property', 'Utilities', 'Others'];
 
 // Full literal class strings so Tailwind's scanner keeps them in the build.
 // Never build these dynamically (e.g. `bg-${color}-500`).
@@ -80,6 +84,11 @@ export const COLORS = {
     bg: 'bg-amber-500', soft: 'bg-amber-50 dark:bg-amber-500/10', text: 'text-amber-700 dark:text-amber-300',
     ring: 'ring-amber-400', gradient: 'from-amber-500 to-amber-400', border: 'border-amber-500', hex: '#f59e0b',
   },
+  blue: {
+    solid: 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-400',
+    bg: 'bg-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-700 dark:text-blue-300',
+    ring: 'ring-blue-400', gradient: 'from-blue-500 to-blue-400', border: 'border-blue-500', hex: '#3b82f6',
+  },
   slate: {
     solid: 'bg-slate-700 hover:bg-slate-800 focus-visible:ring-slate-400',
     bg: 'bg-slate-500', soft: 'bg-slate-100 dark:bg-slate-500/10', text: 'text-slate-700 dark:text-slate-300',
@@ -93,6 +102,9 @@ const vehicleNumber = {
   key: 'vehicleNumber', label: 'Vehicle Number', type: 'text', required: true,
   uppercase: true, vehicle: true, duplicateKey: true, placeholder: 'e.g. GJ01AB1234',
 };
+// Billing period -> months between due dates (used by Utility Bills renewals).
+export const PERIOD_MONTHS = { Monthly: 1, Bimonthly: 2, Quarterly: 3, 'Half Yearly': 6, Yearly: 12 };
+
 const makeModel = { key: 'makeModel', label: 'Vehicle Make – Model', type: 'text', required: true, placeholder: 'e.g. Honda City' };
 
 export const CATEGORIES = [
@@ -243,6 +255,29 @@ export const CATEGORIES = [
       { key: 'accountHolder', label: 'Account Holder', type: 'text', required: true },
       { key: 'fdAccountNo', label: 'FD Account No.', type: 'text', required: true, sensitive: true, duplicateKey: true, renewable: true },
       expiry,
+    ],
+  },
+  {
+    id: 'utility-bills',
+    label: 'Utility Bills',
+    group: 'Utilities',
+    icon: 'Receipt',
+    color: 'blue',
+    titleField: 'company',
+    subtitleField: 'accountNumber',
+    reminder: { type: 'custom', field: 'reminderDate' },
+    recurrence: { field: 'period', months: PERIOD_MONTHS },
+    fields: [
+      {
+        key: 'company', label: 'Company', type: 'select', required: true, allowOther: true,
+        options: ['Airtel', 'Jio', 'Vi', 'Torrent Power', 'GEB', 'ACT', 'Ahmedabad Municipal Corporation'],
+      },
+      { key: 'ownership', label: 'Ownership', type: 'select', required: true, allowOther: true, options: ['BK', 'WRST', 'RERF', 'SSAF'] },
+      { key: 'accountNumber', label: 'Account / Service / Phone No.', type: 'text', required: true, duplicateKey: true },
+      { key: 'period', label: 'Period', type: 'select', required: true, options: Object.keys(PERIOD_MONTHS) },
+      { key: 'remarks', label: 'Remarks', type: 'textarea', required: false },
+      { key: 'expiryDate', label: 'Due Date', type: 'date', required: true, isExpiry: true },
+      { key: 'reminderDate', label: 'Reminder Date', type: 'date', required: true, isReminder: true },
     ],
   },
   {

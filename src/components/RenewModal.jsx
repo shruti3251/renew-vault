@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addYears } from 'date-fns';
+import { addMonths, addYears } from 'date-fns';
 import { RefreshCw, History, AlertTriangle } from 'lucide-react';
 import Modal from './Modal';
 import { Button, inputCls } from './ui';
@@ -8,9 +8,16 @@ import { getColor } from '../config/categories';
 import { computeReminderDate } from '../utils/reminders';
 import { formatDisplay, isValidISODate, parseDate, toISODate, todayStr } from '../utils/dates';
 
-function plusYear(str) {
+/** Months to the next date for recurring categories (e.g. a Monthly bill), or null for "1 year". */
+function recurrenceMonths(category, values) {
+  const r = category.recurrence;
+  return r ? r.months[values?.[r.field]] || null : null;
+}
+
+function nextDate(str, months) {
   const d = parseDate(str);
-  return d ? toISODate(addYears(d, 1)) : '';
+  if (!d) return '';
+  return toISODate(months ? addMonths(d, months) : addYears(d, 1));
 }
 
 /** Asks only for the new expiry date (+ optional new numbers where relevant). */
@@ -21,8 +28,9 @@ export default function RenewModal({ item, onSave, onClose }) {
   const isCustom = category.reminder.type === 'custom';
   const renewable = category.fields.filter((f) => f.renewable);
 
-  const [expiry, setExpiry] = useState(() => plusYear(item.expiry));
-  const [reminder, setReminder] = useState(() => (isCustom ? plusYear(item.reminderDate) : ''));
+  const months = recurrenceMonths(category, item.values);
+  const [expiry, setExpiry] = useState(() => nextDate(item.expiry, months));
+  const [reminder, setReminder] = useState(() => (isCustom ? nextDate(item.reminderDate, months) : ''));
   const [extras, setExtras] = useState({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -51,7 +59,10 @@ export default function RenewModal({ item, onSave, onClose }) {
             <CategoryBadge category={category} size="md" solid />
             <div className="min-w-0">
               <p className="truncate font-semibold text-slate-900 dark:text-white">{item.title}</p>
-              <p className="text-sm text-slate-600 dark:text-slate-300">Current expiry: {formatDisplay(item.expiry)}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Current {expiryField.label.toLowerCase()}: {formatDisplay(item.expiry)}
+                {months ? ` · ${item.values[category.recurrence.field]}` : ''}
+              </p>
             </div>
           </div>
 
@@ -120,6 +131,12 @@ export default function RenewModal({ item, onSave, onClose }) {
             </div>
           ))}
 
+          {months > 0 && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Dates moved forward by {months} month{months === 1 ? '' : 's'} ({item.values[category.recurrence.field]}). Change them if this bill is different.
+            </p>
+          )}
+
           {(notLater || past) && (
             <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
@@ -135,7 +152,7 @@ export default function RenewModal({ item, onSave, onClose }) {
               <ul className="mt-1 space-y-0.5 text-sm text-slate-600 dark:text-slate-400">
                 {[...item.renewalHistory].reverse().map((h, idx) => (
                   <li key={idx}>
-                    Expiry was {formatDisplay(h.oldExpiry)}, renewed on {formatDisplay(h.renewedOn)}
+                    {expiryField.label} was {formatDisplay(h.oldExpiry)}, renewed on {formatDisplay(h.renewedOn)}
                   </li>
                 ))}
               </ul>

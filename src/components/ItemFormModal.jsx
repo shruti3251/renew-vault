@@ -8,6 +8,8 @@ import { computeReminderDate } from '../utils/reminders';
 import { formatDisplay, isValidISODate, todayStr, daysBetween } from '../utils/dates';
 import { normalizeKey, normalizeUpper } from '../utils/mask';
 
+const OTHER = '__other__';
+
 export function validateValues(category, values) {
   const errors = {};
   for (const f of category.fields) {
@@ -61,6 +63,10 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [autoFilled, setAutoFilled] = useState(null);
+  // Select fields where "Others" is chosen and the user types their own name.
+  const [otherMode, setOtherMode] = useState(() =>
+    Object.fromEntries(category.fields.filter((f) => f.type === 'select' && f.allowOther).map((f) => [f.key, !!values[f.key] && !f.options.includes(values[f.key])])),
+  );
 
   const errors = useMemo(() => validateValues(category, values), [category, values]);
   const suggestions = useMemo(() => vehicleSuggestions(allItems, item?.id), [allItems, item?.id]);
@@ -92,7 +98,7 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
     setSubmitted(true);
     if (Object.keys(errors).length) {
       const firstKey = category.fields.find((f) => errors[f.key])?.key;
-      document.getElementById(`field-${firstKey}`)?.focus();
+      document.getElementById(`field-${firstKey}${otherMode[firstKey] ? '-other' : ''}`)?.focus();
       return;
     }
     onSave(values);
@@ -174,6 +180,42 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
                 </label>
                 {f.type === 'textarea' ? (
                   <textarea {...common} rows={2} onChange={(e) => setValue(f.key, e.target.value)} placeholder={f.placeholder} />
+                ) : f.type === 'select' ? (
+                  <>
+                    <select
+                      {...common}
+                      value={otherMode[f.key] ? OTHER : values[f.key] || ''}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        const isOther = v === OTHER;
+                        setOtherMode((m) => ({ ...m, [f.key]: isOther }));
+                        setValue(f.key, isOther ? '' : v);
+                        if (isOther) setTimeout(() => document.getElementById(`${id}-other`)?.focus(), 0);
+                      }}
+                    >
+                      <option value="">Select {f.label.toLowerCase()}…</option>
+                      {f.options.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                      {f.allowOther && <option value={OTHER}>Others</option>}
+                    </select>
+                    {otherMode[f.key] && (
+                      <input
+                        id={`${id}-other`}
+                        type="text"
+                        autoComplete="off"
+                        aria-label={`${f.label} name`}
+                        aria-invalid={showErr ? true : undefined}
+                        value={values[f.key] || ''}
+                        onChange={(e) => setValue(f.key, e.target.value)}
+                        onBlur={() => setTouched((t) => ({ ...t, [f.key]: true }))}
+                        placeholder={`Type the ${f.label.toLowerCase()} name`}
+                        className={`${inputCls} mt-2 ${showErr ? '!ring-red-500' : ''}`}
+                      />
+                    )}
+                  </>
                 ) : f.type === 'date' ? (
                   <input {...common} type="date" onChange={(e) => setValue(f.key, e.target.value)} />
                 ) : (
