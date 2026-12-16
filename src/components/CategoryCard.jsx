@@ -6,7 +6,7 @@ export default function CategoryCard({ category, stats, onOpen, onAdd }) {
   const c = getColor(category);
   const { count = 0, soon = 0, expired = 0 } = stats || {};
   const parts = [`${count} item${count === 1 ? '' : 's'}`];
-  if (soon) parts.push(`${soon} expiring`);
+  if (soon) parts.push(`${soon} ${category.annual ? 'coming up' : 'expiring'}`);
   if (expired) parts.push(`${expired} expired`);
 
   return (

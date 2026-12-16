@@ -5,17 +5,34 @@ import { CategoryIcon } from './Icon';
 import { Button, inputCls } from './ui';
 import { getCategory, getColor, CATEGORIES, reminderRuleText } from '../config/categories';
 import { computeReminderDate } from '../utils/reminders';
-import { formatDisplay, isValidISODate, todayStr, daysBetween } from '../utils/dates';
+import {
+  formatDisplay, isValidISODate, todayStr, daysBetween, MONTH_NAMES, isValidPartialDate, nextAnnualDate, formatPartialDate,
+} from '../utils/dates';
 import { normalizeKey, normalizeUpper } from '../utils/mask';
 
 const OTHER = '__other__';
+
+/** Error text for a 'partialDate' value ('YYYY-MM-DD' or '--MM-DD'), or null if it's fine. */
+function partialDateError(v) {
+  const [, y, mm, dd] = /^(\d*|-)-(\d{2})-(\d{2})$/.exec(v) || [];
+  if (!mm) return 'Please choose a day and a month.';
+  const year = y === '-' ? '' : y;
+  if (year && !/^\d{4}$/.test(year)) return 'Year must have 4 digits, e.g. 1990. Leave it empty if you don’t know it.';
+  if (year && (Number(year) < 1900 || Number(year) > new Date().getFullYear())) return `Year must be between 1900 and ${new Date().getFullYear()}.`;
+  if (!isValidPartialDate(v)) return `${MONTH_NAMES[Number(mm) - 1]}${year ? ` ${year}` : ''} doesn’t have a day ${Number(dd)}.`;
+  return null;
+}
 
 export function validateValues(category, values) {
   const errors = {};
   for (const f of category.fields) {
     const v = String(values[f.key] ?? '').trim();
-    if (f.required && !v) errors[f.key] = `${f.label} is required.`;
+    if (f.required && !v) errors[f.key] = f.type === 'partialDate' ? 'Please choose a day and a month.' : `${f.label} is required.`;
     else if (v && f.type === 'date' && !isValidISODate(v)) errors[f.key] = 'Please enter a valid date.';
+    else if (v && f.type === 'partialDate') {
+      const err = partialDateError(v);
+      if (err) errors[f.key] = err;
+    }
   }
   if (category.reminder.type === 'custom') {
     const rKey = category.reminder.field;
@@ -73,7 +90,8 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
   const duplicates = useMemo(() => findDuplicates(category, values, allItems, item?.id), [category, values, allItems, item?.id]);
 
   const expiryField = category.fields.find((f) => f.isExpiry);
-  const expiry = values[expiryField.key];
+  // Yearly items (birthdays) have no expiry field: their "expiry" is the next occurrence.
+  const expiry = category.annual ? nextAnnualDate(values[category.annual]) : values[expiryField.key];
   const reminderDate = computeReminderDate(category, values);
   const today = todayStr();
   const expiryPast = isValidISODate(expiry) && expiry < today;
@@ -114,6 +132,18 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
           })()
         : reminderRuleText(category);
     const past = reminderDate <= today && !expiryPast;
+    if (category.annual) {
+      return (
+        <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-600 dark:text-slate-300" aria-live="polite">
+          <BellRing className={`mt-0.5 h-4 w-4 flex-none ${c.text}`} aria-hidden="true" />
+          <span>
+            Next birthday <strong className="text-slate-900 dark:text-white">{formatDisplay(expiry)}</strong>. We&apos;ll remind you on the dashboard from{' '}
+            <strong className="text-slate-900 dark:text-white">{formatDisplay(reminderDate)}</strong> ({rule}), every year.
+            {past && ' That’s already here, so it will show in Needs attention.'}
+          </span>
+        </p>
+      );
+    }
     return (
       <p className="mt-2 flex items-start gap-1.5 text-sm text-slate-600 dark:text-slate-300" aria-live="polite">
         <BellRing className={`mt-0.5 h-4 w-4 flex-none ${c.text}`} aria-hidden="true" />
@@ -149,7 +179,7 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
           {category.fields.map((f, idx) => {
             const id = `field-${f.key}`;
             const showErr = (submitted || touched[f.key]) && errors[f.key];
-            const hasPreview = category.reminder.type === 'custom' ? f.isReminder : f.isExpiry;
+            const hasPreview = category.annual ? f.key === category.annual : category.reminder.type === 'custom' ? f.isReminder : f.isExpiry;
             const describedBy = [showErr ? `${id}-error` : null, f.isReminder ? `${id}-hint` : null, hasPreview ? `${id}-preview` : null].filter(Boolean).join(' ') || undefined;
             const common = {
               id,
@@ -216,6 +246,17 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
                       />
                     )}
                   </>
+                ) : f.type === 'partialDate' ? (
+                  <PartialDateInput
+                    id={id}
+                    label={f.label}
+                    value={values[f.key] || ''}
+                    invalid={!!showErr}
+                    describedBy={describedBy}
+                    autoFocus={idx === 0}
+                    onChange={(v) => setValue(f.key, v)}
+                    onBlur={() => setTouched((t) => ({ ...t, [f.key]: true }))}
+                  />
                 ) : f.type === 'date' ? (
                   <input {...common} type="date" onChange={(e) => setValue(f.key, e.target.value)} />
                 ) : (
@@ -265,11 +306,17 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
                   This {expiryField.label.toLowerCase()} is already in the past ({formatDisplay(expiry)}). You can still save it; it will show as <strong>Expired</strong>.
                 </Warning>
               )}
-              {duplicates.map((d) => (
-                <Warning key={d.item.id}>
-                  You already have a {category.label} with this {d.field.label} ({d.item.values[category.titleField]}, expires {formatDisplay(d.item.values[expiryField.key])}). Saving will add another one.
-                </Warning>
-              ))}
+              {duplicates.map((d) =>
+                category.annual ? (
+                  <Warning key={d.item.id}>
+                    You already have a birthday saved for {d.item.values[category.titleField]} ({formatPartialDate(d.item.values[category.annual])}). Saving will add another one.
+                  </Warning>
+                ) : (
+                  <Warning key={d.item.id}>
+                    You already have a {category.label} with this {d.field.label} ({d.item.values[category.titleField]}, expires {formatDisplay(d.item.values[expiryField.key])}). Saving will add another one.
+                  </Warning>
+                ),
+              )}
             </div>
           )}
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -291,6 +338,64 @@ export default function ItemFormModal({ categoryId, item, allItems, onSave, onCl
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Split a stored partial date into its form parts ({ day, month, year } as strings). */
+function splitPartialDate(v) {
+  const [, y, mm, dd] = /^(\d*|-)-(\d{2})-(\d{2})$/.exec(v || '') || [];
+  if (!mm) return { day: '', month: '', year: '' };
+  return { day: String(Number(dd)), month: String(Number(mm)), year: y === '-' ? '' : y };
+}
+
+/**
+ * Day + Month (required) and Year (optional). Reports 'YYYY-MM-DD', '--MM-DD'
+ * without a year, or '' until both day and month are chosen.
+ */
+function PartialDateInput({ id, label, value, invalid, describedBy, autoFocus, onChange, onBlur }) {
+  const [parts, setParts] = useState(() => splitPartialDate(value));
+  const update = (patch) => {
+    const next = { ...parts, ...patch };
+    setParts(next);
+    const p2 = (n) => String(n).padStart(2, '0');
+    onChange(next.day && next.month ? `${next.year || '-'}-${p2(next.month)}-${p2(next.day)}` : '');
+  };
+  const cls = `${inputCls} ${invalid ? '!ring-red-500' : ''}`;
+  const aria = { 'aria-invalid': invalid || undefined, 'aria-describedby': describedBy };
+  return (
+    // Counts as "touched" only once focus leaves all three inputs.
+    <div className="mt-1.5 grid grid-cols-[5rem_1fr_6.5rem] gap-2" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && onBlur()}>
+      <select id={id} {...aria} aria-label={`${label}: day`} value={parts.day} onChange={(e) => update({ day: e.target.value })} className={cls} data-autofocus={autoFocus || undefined}>
+        <option value="">Day</option>
+        {Array.from({ length: 31 }, (_, n) => (
+          <option key={n + 1} value={String(n + 1)}>
+            {n + 1}
+          </option>
+        ))}
+      </select>
+      <select id={`${id}-month`} {...aria} aria-label={`${label}: month`} value={parts.month} onChange={(e) => update({ month: e.target.value })} className={cls}>
+        <option value="">Month</option>
+        {MONTH_NAMES.map((m, n) => (
+          <option key={m} value={String(n + 1)}>
+            {m}
+          </option>
+        ))}
+      </select>
+      <input
+        id={`${id}-year`}
+        {...aria}
+        aria-label={`${label}: year (optional)`}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={4}
+        placeholder="Year"
+        value={parts.year}
+        onChange={(e) => update({ year: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+        className={cls}
+      />
+      <p className="col-span-3 -mt-1 text-xs text-slate-500 dark:text-slate-400">Year is optional. Leave it empty if you don&apos;t know it.</p>
+    </div>
   );
 }
 

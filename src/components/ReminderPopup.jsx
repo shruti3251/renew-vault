@@ -44,13 +44,13 @@ export default function ReminderPopup({ items, onRenew, onSnooze, onView, onDism
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{i.category.label}</p>
                 <p className="truncate font-bold text-slate-900 dark:text-white">{i.title}</p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
-                  {formatDisplay(i.expiry)} · <span className={i.status === 'expired' ? 'font-semibold text-red-600 dark:text-red-400' : 'font-semibold text-amber-700 dark:text-amber-300'}>{daysLeftText(i.daysLeft)}</span>
+                  {formatDisplay(i.expiry)} · <span className={i.status === 'expired' ? 'font-semibold text-red-600 dark:text-red-400' : 'font-semibold text-amber-700 dark:text-amber-300'}>{daysLeftText(i.daysLeft, i.category)}</span>
                 </p>
               </div>
-              <StatusChip status={i.status} />
+              <StatusChip status={i.status} category={i.category} />
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Action icon={RefreshCw} label="Renew" primary onClick={() => onRenew(i)} />
+            <div className={`mt-3 grid grid-cols-2 gap-2 ${i.category.annual ? 'sm:grid-cols-3' : 'sm:grid-cols-4'}`}>
+              {!i.category.annual && <Action icon={RefreshCw} label="Renew" primary onClick={() => onRenew(i)} />}
               <Action icon={AlarmClock} label="Remind me tomorrow" onClick={() => onSnooze(i, 1)} />
               <Action icon={BellOff} label="Snooze 7 days" onClick={() => onSnooze(i, 7)} />
               <Action icon={Eye} label="View" onClick={() => onView(i)} />

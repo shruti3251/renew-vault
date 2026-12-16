@@ -10,7 +10,7 @@
  */
 import { CATEGORIES } from '../config/categories';
 import { STATUS_META } from './reminders';
-import { formatDisplay } from './dates';
+import { formatDisplay, formatPartialDate } from './dates';
 import { STORAGE_VERSION, parseBackupObject } from './storage';
 
 const DATA_SHEET = 'Backup data';
@@ -61,7 +61,7 @@ export async function buildExcelBackup(items, storedItems) {
       { value: formatDisplay(i.expiry) || '' },
       { value: formatDisplay(i.reminderDate) || '' },
       typeof i.daysLeft === 'number' ? { value: i.daysLeft, type: Number } : { value: '' },
-      ...fields.map((f) => ({ value: text(i.values?.[f.key]) })),
+      ...fields.map((f) => ({ value: text(f.type === 'partialDate' && i.values?.[f.key] ? formatPartialDate(i.values[f.key]) : i.values?.[f.key]) })),
       { value: i.renewalHistory?.length || 0, type: Number },
       { value: (i.createdAt || '').slice(0, 10) },
     ]),

@@ -16,7 +16,7 @@
  *  reminder      { type: 'months' | 'days', value: n }  -> n months/days before expiry
  *                { type: 'custom', field: '<dateFieldKey>' } -> user picks the reminder date
  *  fields        rendered in this order. Field options:
- *                  key, label, type ('text' | 'date' | 'textarea' | 'select'), required,
+ *                  key, label, type ('text' | 'date' | 'textarea' | 'select' | 'partialDate'), required,
  *                  sensitive (masked on cards), isExpiry (the expiry date field),
  *                  uppercase (auto-uppercase + collapse spaces),
  *                  vehicle (enables vehicle-number autocomplete),
@@ -27,9 +27,14 @@
  *                  allowOther (for type 'select': adds "Others", which lets the user type a name)
  *  recurrence    optional { field: '<selectFieldKey>', months: { '<option>': n } }
  *                -> Renew pre-fills the next dates n months later (instead of 1 year)
+ *  annual        optional '<partialDateFieldKey>': the item repeats every year on that
+ *                day and month (e.g. a birthday). Its "expiry" is the next occurrence,
+ *                worked out each day, so it never expires and has no Renew action.
+ *                Field type 'partialDate' stores 'YYYY-MM-DD', or '--MM-DD' when the
+ *                year is unknown.
  */
 
-export const GROUPS = ['Vehicle', 'Travel', 'Health', 'Finance', 'Property', 'Utilities', 'Others'];
+export const GROUPS = ['Vehicle', 'Travel', 'Health', 'Finance', 'Property', 'Utilities', 'Personal', 'Others'];
 
 // Full literal class strings so Tailwind's scanner keeps them in the build.
 // Never build these dynamically (e.g. `bg-${color}-500`).
@@ -88,6 +93,11 @@ export const COLORS = {
     solid: 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-400',
     bg: 'bg-blue-500', soft: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-700 dark:text-blue-300',
     ring: 'ring-blue-400', gradient: 'from-blue-500 to-blue-400', border: 'border-blue-500', hex: '#3b82f6',
+  },
+  pink: {
+    solid: 'bg-pink-600 hover:bg-pink-700 focus-visible:ring-pink-400',
+    bg: 'bg-pink-500', soft: 'bg-pink-50 dark:bg-pink-500/10', text: 'text-pink-700 dark:text-pink-300',
+    ring: 'ring-pink-400', gradient: 'from-pink-500 to-pink-400', border: 'border-pink-500', hex: '#ec4899',
   },
   slate: {
     solid: 'bg-slate-700 hover:bg-slate-800 focus-visible:ring-slate-400',
@@ -281,6 +291,23 @@ export const CATEGORIES = [
     ],
   },
   {
+    id: 'birthdays',
+    label: 'Birthdays',
+    group: 'Personal',
+    icon: 'Cake',
+    color: 'pink',
+    titleField: 'name',
+    subtitleField: 'relation',
+    reminder: { type: 'days', value: 2 },
+    annual: 'birthDate',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, duplicateKey: true },
+      { key: 'birthDate', label: 'Birthday', type: 'partialDate', required: true },
+      { key: 'relation', label: 'Relation', type: 'text', required: false, placeholder: 'e.g. Friend, Cousin, Colleague' },
+      { key: 'remarks', label: 'Remarks', type: 'textarea', required: false },
+    ],
+  },
+  {
     id: 'others',
     label: 'Others',
     group: 'Others',
@@ -308,6 +335,12 @@ export function getColor(category) {
   return COLORS[category?.color] || COLORS.slate;
 }
 
+/** Label for the date a card shows as its "expiry". */
+export function expiryLabel(category) {
+  if (category?.annual) return 'Next Birthday';
+  return category?.fields.find((f) => f.isExpiry)?.label || 'Expiry Date';
+}
+
 export function getExpiryField(category) {
   return category.fields.find((f) => f.isExpiry) || { key: 'expiryDate' };
 }
@@ -317,5 +350,5 @@ export function reminderRuleText(category) {
   const r = category.reminder;
   if (r.type === 'custom') return 'on the date you choose';
   const unit = r.type === 'months' ? 'month' : 'day';
-  return `${r.value} ${unit}${r.value === 1 ? '' : 's'} before expiry`;
+  return `${r.value} ${unit}${r.value === 1 ? '' : 's'} before ${category.annual ? 'the birthday' : 'expiry'}`;
 }

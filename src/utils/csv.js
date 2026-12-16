@@ -1,6 +1,6 @@
 import { CATEGORIES } from '../config/categories';
 import { STATUS_META } from './reminders';
-import { formatDisplay } from './dates';
+import { formatDisplay, formatPartialDate } from './dates';
 import { downloadFile } from './download';
 
 function cell(value) {
@@ -32,7 +32,7 @@ export function buildCSV(items) {
     formatDisplay(i.expiry),
     formatDisplay(i.reminderDate),
     i.daysLeft ?? '',
-    ...fieldCols.map((f) => i.values?.[f.key] ?? ''),
+    ...fieldCols.map((f) => (f.type === 'partialDate' && i.values?.[f.key] ? formatPartialDate(i.values[f.key]) : i.values?.[f.key] ?? '')),
     i.renewalHistory?.length || 0,
     (i.createdAt || '').slice(0, 10),
   ]);

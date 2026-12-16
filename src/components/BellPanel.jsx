@@ -62,7 +62,7 @@ export default function BellPanel({ items, onClose, onOpenItem }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{i.title}</span>
                   <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                    {i.category.label} · {formatDisplay(i.expiry)} · {daysLeftText(i.daysLeft)}
+                    {i.category.label} · {formatDisplay(i.expiry)} · {daysLeftText(i.daysLeft, i.category)}
                   </span>
                   {i.snoozed && (
                     <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
@@ -70,7 +70,7 @@ export default function BellPanel({ items, onClose, onOpenItem }) {
                     </span>
                   )}
                 </span>
-                <StatusChip status={i.status} />
+                <StatusChip status={i.status} category={i.category} />
               </button>
             </li>
           ))}

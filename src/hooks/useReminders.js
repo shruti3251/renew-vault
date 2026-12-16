@@ -52,8 +52,12 @@ export function useReminders({ items, settings, markNotified, toast, onOpenItem 
         const p = prev.current.get(i.id);
         if (!p || p.updatedAt !== i.updatedAt || p.status === i.status) continue;
         if (p.status === STATUS.ACTIVE && i.status === STATUS.SOON) {
-          toast.warning(`${i.category.label} – ${i.title} is now in its reminder window (${daysLeftText(i.daysLeft)}).`, {
-            title: 'Renewal coming up',
+          toast.warning(
+            i.category.annual
+              ? `${i.title}'s birthday is coming up (${daysLeftText(i.daysLeft, i.category)}).`
+              : `${i.category.label} – ${i.title} is now in its reminder window (${daysLeftText(i.daysLeft)}).`,
+            {
+            title: i.category.annual ? 'Birthday coming up' : 'Renewal coming up',
             action: { label: 'View', onClick: () => onOpenItem(i) },
           });
         } else if (i.status === STATUS.EXPIRED && p.status !== STATUS.EXPIRED) {
@@ -72,10 +76,15 @@ export function useReminders({ items, settings, markNotified, toast, onOpenItem 
     if (!pending.length) return;
     for (const i of pending) {
       try {
+        const annual = !!i.category.annual;
         const n = new Notification(
-          i.status === STATUS.EXPIRED ? `${i.category.label} expired – ${i.title}` : `Renew soon: ${i.category.label} – ${i.title}`,
+          annual
+            ? `Birthday: ${i.title}`
+            : i.status === STATUS.EXPIRED
+              ? `${i.category.label} expired – ${i.title}`
+              : `Renew soon: ${i.category.label} – ${i.title}`,
           {
-            body: `Expiry: ${formatDisplay(i.expiry)} · ${daysLeftText(i.daysLeft)}`,
+            body: `${annual ? 'On' : 'Expiry:'} ${formatDisplay(i.expiry)} · ${daysLeftText(i.daysLeft, i.category)}`,
             tag: `renewalvault-${i.id}-${today}`,
             icon: '/favicon.svg',
           },

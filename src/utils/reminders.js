@@ -1,6 +1,6 @@
-import { subMonths, subDays, differenceInCalendarDays } from 'date-fns';
+import { subMonths, subDays, subYears, differenceInCalendarDays } from 'date-fns';
 import { getCategory, getExpiryField } from '../config/categories';
-import { parseDate, toISODate, today as getToday, todayStr } from './dates';
+import { parseDate, toISODate, today as getToday, todayStr, nextAnnualDate, ageOn, formatPartialDate } from './dates';
 
 export const STATUS = {
   ACTIVE: 'active',
@@ -37,10 +37,16 @@ export const STATUS_META = {
   },
 };
 
-export function getExpiry(item) {
+/** Expiry for a category + values. Annual items (birthdays) use the next occurrence. */
+function expiryOf(category, values, now = new Date()) {
+  if (category.annual) return nextAnnualDate(values?.[category.annual], now);
+  return values?.[getExpiryField(category).key] || null;
+}
+
+export function getExpiry(item, now = new Date()) {
   const category = getCategory(item.categoryId);
   if (!category) return item.values?.expiryDate || null;
-  return item.values?.[getExpiryField(category).key] || null;
+  return expiryOf(category, item.values, now);
 }
 
 /**
@@ -48,7 +54,7 @@ export function getExpiry(item) {
  * (31 Mar − 1 month = 28/29 Feb). Custom categories use the user-picked date.
  * Returns 'YYYY-MM-DD' or null.
  */
-export function computeReminderDate(categoryOrId, values) {
+export function computeReminderDate(categoryOrId, values, now = new Date()) {
   const category = typeof categoryOrId === 'string' ? getCategory(categoryOrId) : categoryOrId;
   if (!category) return null;
   const rule = category.reminder;
@@ -56,7 +62,7 @@ export function computeReminderDate(categoryOrId, values) {
     const picked = parseDate(values?.[rule.field]);
     return picked ? toISODate(picked) : null;
   }
-  const expiry = parseDate(values?.[getExpiryField(category).key]);
+  const expiry = parseDate(expiryOf(category, values, now));
   if (!expiry) return null;
   const d = rule.type === 'months' ? subMonths(expiry, rule.value) : subDays(expiry, rule.value);
   return toISODate(d);
@@ -79,7 +85,14 @@ export function daysLeft(expiryStr, now = new Date()) {
   return differenceInCalendarDays(expiry, getToday(now));
 }
 
-export function daysLeftText(days) {
+/** Pass the category so annual items (birthdays) get their own wording. */
+export function daysLeftText(days, category) {
+  if (category?.annual) {
+    if (days === null || days === undefined) return 'No date';
+    if (days === 0) return 'Birthday today 🎂';
+    if (days === 1) return 'Tomorrow';
+    return `In ${days} days`;
+  }
   if (days === null || days === undefined) return 'No expiry date';
   if (days === 0) return 'Expires today';
   if (days === 1) return '1 day left';
@@ -106,6 +119,11 @@ export function progressPercent(item, now = new Date()) {
   if (!expiry) return 0;
   const t = getToday(now);
   if (t > expiry) return 100;
+  if (item.category?.annual) {
+    // Yearly items: how much of the year since the last occurrence has passed.
+    const elapsed = differenceInCalendarDays(t, subYears(expiry, 1));
+    return Math.max(4, Math.min(100, Math.round((elapsed / differenceInCalendarDays(expiry, subYears(expiry, 1))) * 100)));
+  }
   const created = parseDate((item.createdAt || '').slice(0, 10)) || t;
   const reminder = parseDate(item.reminderDate) || expiry;
   const start = created < reminder ? created : reminder;
@@ -118,9 +136,15 @@ export function progressPercent(item, now = new Date()) {
 /** Add computed fields used by the UI. Never mutates the stored item. */
 export function enrichItem(item, now = new Date()) {
   const category = getCategory(item.categoryId);
-  const expiry = getExpiry(item);
-  const reminderDate = computeReminderDate(category, item.values) || item.reminderDate || null;
+  const expiry = getExpiry(item, now);
+  const reminderDate = (category && computeReminderDate(category, item.values, now)) || item.reminderDate || null;
   const status = computeStatus(expiry, reminderDate, now);
+  let subtitle = category ? item.values?.[category.subtitleField] || '' : '';
+  if (category?.annual) {
+    // e.g. "15 Aug · Friend · turns 36"
+    const age = ageOn(item.values?.[category.annual], expiry);
+    subtitle = [formatPartialDate(item.values?.[category.annual]), subtitle, age !== null && age > 0 ? `turns ${age}` : ''].filter(Boolean).join(' · ');
+  }
   return {
     ...item,
     category,
@@ -129,7 +153,7 @@ export function enrichItem(item, now = new Date()) {
     status,
     daysLeft: daysLeft(expiry, now),
     title: category ? item.values?.[category.titleField] || category.label : 'Unknown item',
-    subtitle: category ? item.values?.[category.subtitleField] || '' : '',
+    subtitle,
     snoozed: isSnoozed(item, now),
   };
 }

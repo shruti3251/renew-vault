@@ -1,10 +1,10 @@
 import {
-  IdCard, Wind, ShieldCheck, Car, BookUser, Plane, Building2, HeartPulse, Stethoscope, Landmark, FileText, Receipt,
+  IdCard, Wind, ShieldCheck, Car, BookUser, Plane, Building2, HeartPulse, Stethoscope, Landmark, FileText, Receipt, Cake,
 } from 'lucide-react';
 import { getColor } from '../config/categories';
 
 // Register icons used in categories.js here (explicit imports keep the bundle small).
-export const ICONS = { IdCard, Wind, ShieldCheck, Car, BookUser, Plane, Building2, HeartPulse, Stethoscope, Landmark, FileText, Receipt };
+export const ICONS = { IdCard, Wind, ShieldCheck, Car, BookUser, Plane, Building2, HeartPulse, Stethoscope, Landmark, FileText, Receipt, Cake };
 
 export function CategoryIcon({ name, className = 'h-5 w-5', ...rest }) {
   const Cmp = ICONS[name] || FileText;

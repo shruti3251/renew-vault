@@ -10,6 +10,26 @@ import { CATEGORIES, getColor } from '../config/categories';
 import { formatDisplay, formatMonthYear } from '../utils/dates';
 import { daysLeftText, sortByDaysLeft } from '../utils/reminders';
 
+// "Needs attention" card colours: each kind of reminder has its own tint so none is missed.
+// Full literal class strings so Tailwind keeps them in the build.
+const ATTENTION_STYLE = {
+  birthday: {
+    card: 'bg-gradient-to-br from-pink-50 to-rose-100 ring-2 ring-pink-400 dark:from-pink-500/15 dark:to-rose-500/10 dark:ring-pink-500/60',
+    stripe: 'bg-pink-500',
+    text: 'text-pink-700 dark:text-pink-300',
+  },
+  soon: {
+    card: 'bg-gradient-to-br from-amber-50 to-orange-100 ring-2 ring-amber-400 dark:from-amber-500/15 dark:to-orange-500/10 dark:ring-amber-500/60',
+    stripe: 'bg-amber-500',
+    text: 'text-amber-700 dark:text-amber-300',
+  },
+  expired: {
+    card: 'bg-gradient-to-br from-red-50 to-rose-100 ring-2 ring-red-400 dark:from-red-500/15 dark:to-rose-500/10 dark:ring-red-500/60',
+    stripe: 'bg-red-500',
+    text: 'text-red-600 dark:text-red-400',
+  },
+};
+
 function SectionTitle({ icon: Icon, children, aside }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
@@ -85,17 +105,18 @@ export default function Dashboard({ items, due, counts, statsByCategory, onStatu
           </Card>
         ) : (
           <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 [scrollbar-width:thin]">
-            <ul className="flex snap-x snap-mandatory gap-3">
+            <ul className="flex snap-x snap-mandatory gap-4 py-2">
               {due.map((i) => {
                 const c = getColor(i.category);
+                const look = ATTENTION_STYLE[i.status === 'expired' ? 'expired' : i.category.annual ? 'birthday' : 'soon'];
                 return (
                   <li key={i.id} className="w-64 flex-none snap-start sm:w-72">
                     <button
                       type="button"
                       onClick={() => onOpenItem(i)}
-                      className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-slate-900/5 transition motion-safe:hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-900 dark:ring-white/10 ${focusRing}`}
+                      className={`relative flex h-full w-full flex-col overflow-hidden rounded-2xl p-4 text-left shadow-sm transition animate-heartbeat hover:shadow-lg hover:[animation-play-state:paused] focus-visible:[animation-play-state:paused] ${look.card} ${focusRing}`}
                     >
-                      <span className={`absolute inset-y-0 left-0 w-1.5 ${i.status === 'expired' ? 'bg-red-500' : 'bg-amber-500'}`} aria-hidden="true" />
+                      <span className={`absolute inset-y-0 left-0 w-1.5 ${look.stripe}`} aria-hidden="true" />
                       <span className="flex items-start gap-3">
                         <CategoryBadge category={i.category} size="sm" />
                         <span className="min-w-0 flex-1">
@@ -106,9 +127,9 @@ export default function Dashboard({ items, due, counts, statsByCategory, onStatu
                       <span className="mt-3 flex items-center justify-between gap-2">
                         <span>
                           <span className="block text-xs text-slate-500 dark:text-slate-400">{formatDisplay(i.expiry)}</span>
-                          <span className={`block text-sm font-bold ${i.status === 'expired' ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-300'}`}>{daysLeftText(i.daysLeft)}</span>
+                          <span className={`block text-sm font-bold ${look.text}`}>{daysLeftText(i.daysLeft, i.category)}</span>
                         </span>
-                        <StatusChip status={i.status} />
+                        <StatusChip status={i.status} category={i.category} solid />
                       </span>
                     </button>
                   </li>
@@ -158,8 +179,8 @@ export default function Dashboard({ items, due, counts, statsByCategory, onStatu
                               <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{i.title}</span>
                               <span className={`block text-xs ${c.text}`}>{i.category.label}</span>
                             </span>
-                            <span className="text-xs text-slate-500 dark:text-slate-400">{daysLeftText(i.daysLeft)}</span>
-                            <StatusChip status={i.status} />
+                            <span className="text-xs text-slate-500 dark:text-slate-400">{daysLeftText(i.daysLeft, i.category)}</span>
+                            <StatusChip status={i.status} category={i.category} />
                           </button>
                         </li>
                       );

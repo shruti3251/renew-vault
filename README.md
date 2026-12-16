@@ -29,6 +29,7 @@ To try it quickly, open **Settings → Load sample data**. It adds 1–2 items p
 | PUC, Fixed Deposit | 5 days before expiry |
 | Passport, Visa, Lift | 3 months before expiry |
 | Utility Bills | on the Reminder Date you pick; **Renew** moves the Due Date and Reminder Date forward by the bill's Period (Monthly, Bimonthly, Quarterly, Half Yearly, Yearly) |
+| Birthdays | 2 days before the birthday, every year. Enter day and month; the year is optional (if given, the card shows the age they turn). Birthdays never expire and have no Renew: after the day passes they move to next year on their own |
 | Others | on the Reminder Date you pick |
 
 * `reminderDate = expiryDate − offset`, calculated with `subMonths` / `subDays`. Month-ends are clamped, so 31 Mar − 1 month = 28/29 Feb.
@@ -71,9 +72,11 @@ Everything is generated from the config: the sidebar, dashboard cards, the add p
 },
 ```
 
-Field options: `type` (`text` | `date` | `textarea` | `select`), `options` and `allowOther` (for `select`: the dropdown choices, plus an "Others" choice that lets you type a name), `required`, `isExpiry` (exactly one per category), `isReminder` (for custom reminders), `sensitive` (masked on cards with an eye toggle), `uppercase` (auto-uppercase and collapse spaces), `vehicle` (vehicle-number autocomplete), `duplicateKey` (duplicate warning), `renewable` (offered as an optional new value in the Renew dialog) and `placeholder`.
+Field options: `type` (`text` | `date` | `textarea` | `select` | `partialDate`, a day + month with optional year), `options` and `allowOther` (for `select`: the dropdown choices, plus an "Others" choice that lets you type a name), `required`, `isExpiry` (exactly one per category), `isReminder` (for custom reminders), `sensitive` (masked on cards with an eye toggle), `uppercase` (auto-uppercase and collapse spaces), `vehicle` (vehicle-number autocomplete), `duplicateKey` (duplicate warning), `renewable` (offered as an optional new value in the Renew dialog) and `placeholder`.
 
-**Icons:** the 11 built-in icons are already registered. To use a new lucide icon, also add its name to the import list in `src/components/Icon.jsx`. Explicit imports keep the bundle small. This is the one exception to "only edit the config".
+**Yearly items:** set `annual: '<partialDateFieldKey>'` on a category (as Birthdays does) instead of an `isExpiry` field. Its date is then the next occurrence, recalculated every day.
+
+**Icons:** the built-in icons are already registered. To use a new lucide icon, also add its name to the import list in `src/components/Icon.jsx`. Explicit imports keep the bundle small. This is the one exception to "only edit the config".
 
 **Colours:** use one of the `COLORS` keys (indigo, emerald, sky, cyan, violet, fuchsia, orange, rose, teal, amber, slate). To add a new colour, copy an entry in `COLORS` and write the **full literal class names**. Tailwind removes class names it can't find in the source, so never build them like `` `bg-${color}-500` ``.
 

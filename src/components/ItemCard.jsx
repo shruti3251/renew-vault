@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { Eye, EyeOff, Pencil, RefreshCw, CalendarPlus, Trash2, BellOff, History, BellRing } from 'lucide-react';
-import { getColor } from '../config/categories';
+import { getColor, expiryLabel } from '../config/categories';
 import { CategoryBadge } from './Icon';
 import StatusChip from './StatusChip';
 import { formatDisplay } from '../utils/dates';
@@ -58,10 +58,15 @@ const ItemCard = forwardRef(function ItemCard({ item, view = 'grid', showCategor
   const c = getColor(item.category);
   const meta = STATUS_META[item.status];
   const pct = progressPercent(item);
-  const fields = item.category.fields.filter((f) => !f.isExpiry && !f.isReminder && f.key !== item.category.titleField && f.key !== item.category.subtitleField);
+  const annual = !!item.category.annual;
+  // The birthday itself is already in the subtitle (e.g. "15 Aug · Friend · turns 36").
+  const fields = item.category.fields.filter(
+    (f) => !f.isExpiry && !f.isReminder && f.key !== item.category.annual && f.key !== item.category.titleField && f.key !== item.category.subtitleField,
+  );
   const actions = [
     { icon: Pencil, label: 'Edit', onClick: () => onEdit(item) },
-    { icon: RefreshCw, label: 'Renew', onClick: () => onRenew(item) },
+    // Yearly items roll over on their own, so there is nothing to renew.
+    ...(annual ? [] : [{ icon: RefreshCw, label: 'Renew', onClick: () => onRenew(item) }]),
     { icon: CalendarPlus, label: 'Calendar', onClick: () => onCalendar(item), full: 'Add to Calendar' },
     { icon: Trash2, label: 'Delete', onClick: () => onDelete(item), danger: true },
   ];
@@ -90,9 +95,9 @@ const ItemCard = forwardRef(function ItemCard({ item, view = 'grid', showCategor
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           <div className="text-left sm:text-right">
             <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{formatDisplay(item.expiry)}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{daysLeftText(item.daysLeft)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{daysLeftText(item.daysLeft, item.category)}</p>
           </div>
-          <StatusChip status={item.status} />
+          <StatusChip status={item.status} category={item.category} />
         </div>
         <div className="flex border-t border-slate-100 pt-1 sm:border-0 sm:pt-0 dark:border-slate-800">
           {actions.map((a) => (
@@ -139,24 +144,24 @@ const ItemCard = forwardRef(function ItemCard({ item, view = 'grid', showCategor
 
         <div className="mt-auto pt-4">
           <div className="mb-1 flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400">{item.category.fields.find((f) => f.isExpiry)?.label || 'Expiry Date'}</p>
-            <StatusChip status={item.status} />
+            <p className="text-xs text-slate-500 dark:text-slate-400">{expiryLabel(item.category)}</p>
+            <StatusChip status={item.status} category={item.category} />
           </div>
           <div className="flex items-end justify-between gap-2">
             <p className="font-semibold text-slate-900 dark:text-white">{formatDisplay(item.expiry)}</p>
-            <p className={`text-sm font-semibold ${item.status === 'expired' ? 'text-red-600 dark:text-red-400' : item.status === 'soon' ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'}`}>
-              {daysLeftText(item.daysLeft)}
+            <p className={`text-sm font-semibold ${item.status === 'expired' ? 'text-red-600 dark:text-red-400' : item.status === 'soon' ? (annual ? 'text-pink-700 dark:text-pink-300' : 'text-amber-700 dark:text-amber-300') : 'text-emerald-700 dark:text-emerald-300'}`}>
+              {daysLeftText(item.daysLeft, item.category)}
             </p>
           </div>
           <div
             className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
             role="progressbar"
-            aria-label="Time used before expiry"
+            aria-label={annual ? 'Time until the next birthday' : 'Time used before expiry'}
             aria-valuenow={pct}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className={`h-full rounded-full ${meta.bar} transition-all`} style={{ width: `${pct}%` }} />
+            <div className={`h-full rounded-full ${annual && item.status === 'soon' ? 'bg-pink-500' : meta.bar} transition-all`} style={{ width: `${pct}%` }} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">

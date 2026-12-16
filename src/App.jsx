@@ -15,7 +15,7 @@ import Settings from './pages/Settings';
 import { useItems } from './hooks/useItems';
 import { useReminders } from './hooks/useReminders';
 import { useTheme } from './hooks/useTheme';
-import { getCategory, CATEGORIES } from './config/categories';
+import { getCategory, CATEGORIES, reminderRuleText } from './config/categories';
 import { enrichItem, daysLeftText, isDue } from './utils/reminders';
 import { formatDisplay } from './utils/dates';
 import { downloadICS } from './utils/ics';
@@ -101,7 +101,11 @@ export default function App({ auth = null }) {
       onRenew: (i) => setRenewId(i.id),
       onCalendar: (i) => {
         downloadICS(i);
-        toast.info(`Calendar file downloaded with reminders on ${formatDisplay(i.reminderDate)} and ${formatDisplay(i.expiry)}.`);
+        toast.info(
+          i.category.annual
+            ? `Calendar file downloaded: a yearly event for ${i.title}'s birthday, with a reminder ${reminderRuleText(i.category)}.`
+            : `Calendar file downloaded with reminders on ${formatDisplay(i.reminderDate)} and ${formatDisplay(i.expiry)}.`,
+        );
       },
       onDelete: (i) =>
         setConfirm({
@@ -131,7 +135,7 @@ export default function App({ auth = null }) {
     } else {
       const created = store.addItem(form.categoryId, values);
       const e = enrichItem(created);
-      const extra = isDue(e.status) ? ` It's ${e.status === 'expired' ? 'already expired' : 'due soon'} (${daysLeftText(e.daysLeft)}).` : ` We'll remind you on ${formatDisplay(e.reminderDate)}.`;
+      const extra = isDue(e.status) ? ` It's ${e.status === 'expired' ? 'already expired' : e.category.annual ? 'coming up' : 'due soon'} (${daysLeftText(e.daysLeft, e.category)}).` : ` We'll remind you on ${formatDisplay(e.reminderDate)}.`;
       toast.success(`${category.label} saved.${extra}`);
       if (route.page === 'category' && (route.categoryId === form.categoryId || !route.categoryId)) setFocusItemId(created.id);
     }

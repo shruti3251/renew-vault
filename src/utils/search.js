@@ -13,6 +13,7 @@ export function matchesQuery(item, query) {
     STATUS_META[item.status]?.label,
     formatDisplay(item.expiry),
     formatDisplay(item.reminderDate),
+    item.subtitle,
     ...Object.values(item.values || {}),
   ].filter(Boolean);
   return hay.some((v) => {
