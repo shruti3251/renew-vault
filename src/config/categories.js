@@ -298,7 +298,7 @@ export const CATEGORIES = [
     color: 'pink',
     titleField: 'name',
     subtitleField: 'relation',
-    reminder: { type: 'days', value: 2 },
+    reminder: { type: 'days', value: 1 },
     annual: 'birthDate',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, duplicateKey: true },

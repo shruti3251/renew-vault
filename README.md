@@ -29,7 +29,7 @@ To try it quickly, open **Settings → Load sample data**. It adds 1–2 items p
 | PUC, Fixed Deposit | 5 days before expiry |
 | Passport, Visa, Lift | 3 months before expiry |
 | Utility Bills | on the Reminder Date you pick; **Renew** moves the Due Date and Reminder Date forward by the bill's Period (Monthly, Bimonthly, Quarterly, Half Yearly, Yearly) |
-| Birthdays | 2 days before the birthday, every year. Enter day and month; the year is optional (if given, the card shows the age they turn). Birthdays never expire and have no Renew: after the day passes they move to next year on their own |
+| Birthdays | 1 day before the birthday, every year. Enter day and month; the year is optional (if given, the card shows the age they turn). Birthdays never expire and have no Renew: after the day passes they move to next year on their own |
 | Others | on the Reminder Date you pick |
 
 * `reminderDate = expiryDate − offset`, calculated with `subMonths` / `subDays`. Month-ends are clamped, so 31 Mar − 1 month = 28/29 Feb.
